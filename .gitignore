@@ -1,0 +1,8 @@
+idt/
+src/app.res
+src/app.rc
+/*.ico
+/icon.png
+/InputHistory.exe
+/InputHistory.msi
+*.log

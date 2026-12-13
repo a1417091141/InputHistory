@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="InputHistory" Language="2052" Version="1.0.3" Manufacturer="song" UpgradeCode="6B1E2C8A-3F4D-4B7A-9E21-5C0D8A7F3E11">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Description="InputHistory"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer version is already installed."/>
+    <Icon Id="AppIcon.ico" SourceFile="InputHistory.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico"/>
+    <Media Id="1" Cabinet="ih.cab" EmbedCab="yes"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="InputHistory">
+          <Component Id="MainExe" Guid="A2C4E6F8-1B3D-4F5A-8C7E-9D0B1A2C3E41" Win64="yes">
+            <File Id="InputHistoryExe" Source="InputHistory.exe" KeyPath="yes"/>
+            <ServiceInstall Id="Svc" Name="InputHistory" DisplayName="InputHistory" Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem" Arguments="--service"/>
+            <ServiceControl Id="SvcCtl" Name="InputHistory" Start="install" Stop="both" Remove="uninstall" Wait="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenu" Guid="A2C4E6F8-1B3D-4F5A-8C7E-9D0B1A2C3E43" Win64="yes">
+          <Shortcut Id="SettingsShortcut" Name="输入历史" Target="[INSTALLDIR]InputHistory.exe" WorkingDirectory="INSTALLDIR"/>
+          <RegistryValue Root="HKLM" Key="Software\InputHistory" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Level="1">
+      <ComponentRef Id="MainExe"/>
+      <ComponentRef Id="StartMenu"/>
+    </Feature>
+  </Product>
+</Wix>
