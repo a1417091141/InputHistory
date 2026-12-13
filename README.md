@@ -34,15 +34,22 @@
 
 每次推送代码都会自动编译，在 Actions 页面下载 exe 和 MSI；推送 `v*` 标签会自动把它们附到对应的 Release。Fork 之后在自己的仓库里同样可用。
 
-### Windows + Visual Studio 构建（exe + MSI）
+### Windows 构建（exe + MSI）
 
-需要 Visual Studio 2019/2022（勾选“使用 C++ 的桌面开发”）和 .NET SDK 6 以上。
+Visual Studio 和 Python 二选一即可：
+
+- **Visual Studio 2019/2022**：勾选“使用 C++ 的桌面开发”
+- **Python 3**：不用装 VS，用 zig 编译
+
+打 MSI 还需要 .NET SDK 6 以上（第一次会自动安装 WiX v5）。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1
+powershell -ExecutionPolicy Bypass -File build.ps1               # 自动：有 VS 用 VS，否则用 Python
+powershell -ExecutionPolicy Bypass -File build.ps1 -Compiler vs  # 指定用 VS
+powershell -ExecutionPolicy Bypass -File build.ps1 -Compiler py  # 指定用 Python
+powershell -ExecutionPolicy Bypass -File build.ps1 -NoMsi        # 只出 exe，不需要 .NET
 ```
 
-脚本用 MSVC 编译出 exe（静态运行库，单文件），再用 WiX v5 打出 MSI（第一次会自动安装 WiX）。
 也可以直接用 VS 的“打开文件夹”打开仓库，它会识别 `CMakeLists.txt`，选 Release 生成即可得到 exe。
 
 ### Linux / WSL 构建（exe + MSI）
