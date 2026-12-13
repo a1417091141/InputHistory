@@ -32,6 +32,8 @@ def draw(S, paused=False):
 sizes = [16, 20, 24, 32, 40, 48, 64, 256]
 draw(256).save('icon.png')
 draw(256).save('InputHistory.ico', sizes=[(s, s) for s in sizes])
+draw(256).save('src/InputHistory.ico', sizes=[(s, s) for s in sizes])
+draw(256, True).save('src/InputHistory-paused.ico', sizes=[(s, s) for s in sizes])
 
 def png(S, paused=False):
     b = io.BytesIO(); draw(S, paused).save(b, 'PNG'); return b.getvalue()

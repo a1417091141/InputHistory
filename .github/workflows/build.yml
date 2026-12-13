@@ -11,6 +11,20 @@ permissions:
   contents: write
 
 jobs:
+  windows-msvc:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Visual Studio + WiX
+        shell: pwsh
+        run: ./build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InputHistory-msvc-${{ github.sha }}
+          path: |
+            InputHistory.exe
+            InputHistory.msi
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -31,7 +45,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: InputHistory-${{ github.sha }}
+          name: InputHistory-linux-${{ github.sha }}
           path: |
             InputHistory.exe
             InputHistory.msi

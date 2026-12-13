@@ -1,0 +1,4 @@
+// Windows 资源（MSVC rc / windres 均可编译）
+1 ICON "InputHistory.ico"
+2 ICON "InputHistory-paused.ico"
+1 24 "app.manifest"

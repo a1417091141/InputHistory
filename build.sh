@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 python3 mkicon.py
 (cd src && python3 -m ziglang c++ -target x86_64-windows-gnu -O2 -s -std=c++17 -municode -Wl,--subsystem,windows main.cpp app.res -o ../InputHistory.exe -lole32 -loleaut32 -luuid -luser32 -lshell32 -lgdi32 -lwtsapi32 -luserenv -ladvapi32 -lcomctl32)
-wixl -a x64 -o InputHistory.msi InputHistory.wxs
+wixl -a x64 -D Version=$(tr -d "\r\n " < VERSION) -o InputHistory.msi InputHistory.wxs
 mkdir -p idt
 printf '\r\n\r\n936\t_ForceCodepage\r\n' > idt/fc936.idt
 msiinfo export InputHistory.msi Property | sed 's/^ProductName\tInputHistory/ProductName\t输入历史 InputHistory/' > idt/P8.idt

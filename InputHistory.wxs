@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="InputHistory" Language="2052" Version="1.0.4" Manufacturer="song" UpgradeCode="6B1E2C8A-3F4D-4B7A-9E21-5C0D8A7F3E11">
+  <Product Id="*" Name="InputHistory" Language="2052" Version="$(var.Version)" Manufacturer="song" UpgradeCode="6B1E2C8A-3F4D-4B7A-9E21-5C0D8A7F3E11">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Description="InputHistory"/>
     <MajorUpgrade DowngradeErrorMessage="A newer version is already installed."/>
     <Icon Id="AppIcon.ico" SourceFile="InputHistory.ico"/>
