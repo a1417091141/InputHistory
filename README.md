@@ -30,17 +30,31 @@
 
 ## 构建
 
-构建脚本在 Linux 上用 zig 交叉编译：
+### 自动构建（GitHub Actions）
+
+每次推送代码都会自动编译，在 Actions 页面下载 exe 和 MSI；推送 `v*` 标签会自动把它们附到对应的 Release。Fork 之后在自己的仓库里同样可用。
+
+### Windows 本地构建（只出 exe）
+
+装好 Python 3，然后：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+不需要 Visual Studio，用 zig 编译。
+
+### Linux / WSL 构建（exe + MSI）
 
 ```bash
-pip install ziglang pillow
+pip install ziglang==0.17.1 pillow
 sudo apt install wixl msitools
 ./build.sh
 ```
 
 - `mkicon.py`：绘制图标并手写生成 `src/app.res`（图标 + manifest）
 - `src/main.cpp`：全部逻辑（键盘钩子 + UI Automation + 服务 + 托盘 + 设置窗口）
-- `InputHistory.wxs`：MSI 定义（需保持 ASCII，中文名由 build.sh 用 msibuild 补上）
+- `InputHistory.wxs`：MSI 定义（需保持 ASCII，中文名由 build.sh 用 msibuild 补上）；发新版前把 `Version` 加一
 
 命令行参数：无参数=设置窗口，`--agent`，`--run`（手动前台运行），`--service`，`--install` / `--uninstall`，`--quit`。
 
