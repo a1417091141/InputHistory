@@ -349,34 +349,83 @@ static void tap(WORD vk) { keyEv(vk, false); keyEv(vk, true); }
 static void combo(WORD mod, WORD vk) { keyEv(mod, false); tap(vk); keyEv(mod, true); }
 
 static bool openClip() { for (int i = 0; i < 20; ++i) { if (OpenClipboard(g_hwnd)) return true; Sleep(10); } return false; }
-static bool getClip(wstring& out) {
-    if (!openClip()) return false;
-    bool ok = false;
-    HANDLE h = GetClipboardData(CF_UNICODETEXT);
-    if (h) { auto* p = (const wchar_t*)GlobalLock(h); if (p) { out = p; ok = true; GlobalUnlock(h); } }
-    CloseClipboard();
-    return ok;
+
+// 直接用 Unicode 按键打字，不碰剪贴板（单行内容走这里）
+static void typeText(const wstring& s) {
+    vector<INPUT> v; v.reserve(s.size() * 2);
+    for (wchar_t c : s) {
+        INPUT d{}; d.type = INPUT_KEYBOARD; d.ki.wScan = c; d.ki.dwFlags = KEYEVENTF_UNICODE;
+        INPUT u = d; u.ki.dwFlags |= KEYEVENTF_KEYUP;
+        v.push_back(d); v.push_back(u);
+    }
+    for (size_t i = 0; i < v.size(); i += 200) {
+        UINT n = (UINT)std::min<size_t>(200, v.size() - i);
+        SendInput(n, &v[i], sizeof(INPUT));
+        if (i + n < v.size()) Sleep(5);
+    }
 }
-static void setClip(const wstring& s) {
-    if (!openClip()) return;
-    EmptyClipboard();
-    HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, (s.size() + 1) * sizeof(wchar_t));
-    if (g) {
-        memcpy(GlobalLock(g), s.c_str(), (s.size() + 1) * sizeof(wchar_t));
-        GlobalUnlock(g);
-        if (!SetClipboardData(CF_UNICODETEXT, g)) GlobalFree(g);
+
+// 剪贴板完整备份（所有内存型格式：文字、图片 DIB、文件列表、HTML、RTF…）
+struct ClipItem { UINT fmt; vector<char> data; };
+static bool backupClip(vector<ClipItem>& out) {
+    if (!openClip()) return false;
+    UINT f = 0;
+    while ((f = EnumClipboardFormats(f)) != 0) {
+        if (f == CF_BITMAP || f == CF_METAFILEPICT || f == CF_ENHMETAFILE || f == CF_PALETTE ||
+            f == CF_OWNERDISPLAY || f == CF_DSPBITMAP || f == CF_DSPMETAFILEPICT || f == CF_DSPENHMETAFILE ||
+            (f >= CF_GDIOBJFIRST && f <= CF_GDIOBJLAST)) continue;   // GDI 句柄，DIB 会自动合成 BITMAP
+        HANDLE h = GetClipboardData(f);
+        if (!h) continue;
+        SIZE_T n = GlobalSize(h);
+        void* p = n ? GlobalLock(h) : nullptr;
+        if (!p) continue;
+        ClipItem it; it.fmt = f; it.data.assign((char*)p, (char*)p + n);
+        GlobalUnlock(h);
+        out.push_back(std::move(it));
     }
     CloseClipboard();
+    return true;
+}
+static void putGlobal(UINT fmt, const void* d, size_t n) {
+    HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, n ? n : 1);
+    if (!g) return;
+    if (n) memcpy(GlobalLock(g), d, n), GlobalUnlock(g);
+    if (!SetClipboardData(fmt, g)) GlobalFree(g);
+}
+// 标记“不进 Win+V 历史、不上传云剪贴板、剪贴板管理器忽略”
+static void markPrivate() {
+    static UINT a = RegisterClipboardFormatW(L"ExcludeClipboardContentFromMonitorProcessing");
+    static UINT b = RegisterClipboardFormatW(L"CanIncludeInClipboardHistory");
+    static UINT c = RegisterClipboardFormatW(L"CanUploadToCloudClipboard");
+    DWORD zero = 0;
+    putGlobal(a, &zero, sizeof(zero)); putGlobal(b, &zero, sizeof(zero)); putGlobal(c, &zero, sizeof(zero));
+}
+static void restoreClip(const vector<ClipItem>& items) {
+    if (!openClip()) return;
+    EmptyClipboard();
+    for (auto& it : items) putGlobal(it.fmt, it.data.data(), it.data.size());
+    markPrivate();   // 还原这一下也别再进历史
+    CloseClipboard();
+}
+static void pasteViaClip(const wstring& text) {
+    vector<ClipItem> backup; bool had = backupClip(backup);
+    wstring t; for (wchar_t c : text) { if (c == L'\n') t += L"\r\n"; else t.push_back(c); }
+    if (!openClip()) return;
+    EmptyClipboard();
+    putGlobal(CF_UNICODETEXT, t.c_str(), (t.size() + 1) * sizeof(wchar_t));
+    markPrivate();
+    CloseClipboard();
+    DWORD seq = GetClipboardSequenceNumber();
+    Sleep(20);
+    combo(VK_CONTROL, 'V');
+    Sleep(250);
+    // 期间用户自己又复制了东西就不覆盖
+    if (had && GetClipboardSequenceNumber() == seq) restoreClip(backup);
 }
 static void pasteText(const wstring& text, bool selectAll) {
-    wstring backup; bool had = getClip(backup);
-    wstring t; for (wchar_t c : text) { if (c == L'\n') t += L"\r\n"; else t.push_back(c); }
-    setClip(t);
-    Sleep(20);
     if (selectAll) combo(VK_CONTROL, 'A');
-    combo(VK_CONTROL, 'V');
-    Sleep(150);
-    if (had) setClip(backup);
+    if (text.find(L'\n') == wstring::npos && text.size() <= 2000) typeText(text);   // 单行：直接打字
+    else pasteViaClip(text);                                                       // 多行：剪贴板，用完原样还原
 }
 static void selectBack(const wstring& text) {
     int lines = 1; for (wchar_t c : text) if (c == L'\n') ++lines;
